@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <meta name="color-scheme" content="light">
+    <title>Fil d'actualité – MiniBlog</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}"/>
+</head>
+<body>
+
+<nav class="navbar">
+    <a class="navbar-brand" th:href="@{/posts}"> MiniBlog</a>
+    <div class="navbar-right">
+        <span class="navbar-user">Bonjour, <span th:text="${username}">User</span></span>
+        <a th:href="@{/posts/profile}" class="btn btn-outline btn-sm">👤 Mon profil</a>
+        <a th:href="@{/posts/add}" class="btn btn-primary btn-sm">+ Article</a>
+        <a th:href="@{/posts/add-video}" class="btn btn-outline btn-sm">🎬 Vidéo</a>
+        <a th:href="@{/logout}" class="btn btn-outline btn-sm">Déconnexion</a>
+    </div>
+</nav>
+
+<div class="container">
+    <div class="feed-header">
+        <h1 class="page-title">Fil d'actualité</h1>
+    </div>
+
+    <div th:if="${#lists.isEmpty(posts)}" class="empty-state">
+        <h3>Aucun post pour l'instant</h3>
+        <p>Soyez le premier à publier quelque chose !</p>
+        <br/>
+        <a th:href="@{/posts/add}" class="btn btn-primary">Créer un article</a>
+    </div>
+
+    <div class="posts-grid" th:unless="${#lists.isEmpty(posts)}">
+        <div class="post-card" th:each="post : ${posts}">
+
+            <div class="post-card-meta">
+                <div class="post-avatar"
+                     th:text="${#strings.substring(post.author.username,0,1).toUpperCase()}">A</div>
+                <span class="post-author" th:text="${post.author.username}">Auteur</span>
+
+                <span th:if="${post instanceof T(org.example.miniblog.dao.entities.VideoPost)}"
+                      style="background:var(--accent2);color:#fff;padding:2px 8px;
+                             border-radius:4px;font-size:0.72rem;font-weight:600;">🎬 VIDÉO</span>
+
+                <span class="post-date"
+                      th:text="${#temporals.format(post.createdAt,'dd MMM yyyy HH:mm')}">date</span>
+            </div>
+
+            <a class="post-card-title"
+               th:href="@{/posts/{id}(id=${post.id})}"
+               th:text="${post.title}">Titre</a>
+
+            <p class="post-card-content" th:text="${post.content}">Contenu...</p>
+
+            <div class="post-tags" style="margin-bottom:0.8rem;">
+                <span class="tag-badge" th:each="tag : ${post.tags}"
+                      th:text="'#' + ${tag.name}">tag</span>
+            </div>
+
+            <div class="reaction-container">
+                <div class="reaction-buttons">
+                    <form th:each="type : ${reactionTypes}"
+                          method="post"
+                          th:action="@{/posts/{id}/react(id=${post.id})}">
+                        <input type="hidden" name="type" th:value="${type}"/>
+                        <input type="hidden" name="from" value="feed"/>
+
+                        <button type="submit"
+                                class="reaction-btn"
+                                th:classappend="${myReactions != null and myReactions[post.id] == type ? ' active' : ''}">
+                            <span th:switch="${type.name()}">
+                                <span th:case="'LIKE'">👍</span>
+                                <span th:case="'LOVE'">❤️</span>
+                                <span th:case="'HAHA'">😂</span>
+                                <span th:case="'WOW'">😮</span>
+                                <span th:case="'SAD'">😢</span>
+                                <span th:case="'ANGRY'">😡</span>
+                                <span th:case="*" th:text="${type}">?</span>
+                            </span>
+                        </button>
+                    </form>
+
+                    <a th:if="${myReactions != null and myReactions[post.id] != null}"
+                       th:href="@{/posts/{id}/react/remove(id=${post.id},from='feed')}"
+                       class="btn btn-outline btn-sm" style="align-self:center; font-size:0.75rem;">✕</a>
+
+                    <span style="margin-left:auto; color:var(--text-muted); font-size:0.82rem;
+                                 display:flex; align-items:center; gap:0.8rem;">
+                        <span>❤️ <span th:text="${#lists.size(post.reactions)}">0</span></span>
+                        <span>💬 <span th:text="${#lists.size(post.comments)}">0</span></span>
+                        <a th:href="@{/posts/{id}(id=${post.id})}"
+                           style="color:var(--accent); text-decoration:none; font-size:0.82rem;">
+                            Voir post →
+                        </a>
+                    </span>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

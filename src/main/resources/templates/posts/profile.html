@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <meta name="color-scheme" content="light">
+    <title>Mon Profil – MiniBlog</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}"/>
+</head>
+<body>
+
+<nav class="navbar">
+    <a class="navbar-brand" th:href="@{/posts}"> MiniBlog</a>
+    <div class="navbar-right">
+        <span class="navbar-user">Bonjour, <span th:text="${username}">User</span></span>
+        <a th:href="@{/posts/add}" class="btn btn-primary btn-sm">+ Article</a>
+        <a th:href="@{/posts/add-video}" class="btn btn-outline btn-sm">🎬 Vidéo</a>
+        <a th:href="@{/logout}" class="btn btn-outline btn-sm">Déconnexion</a>
+    </div>
+</nav>
+
+<div class="container">
+
+    <div style="background: var(--surface); border: 1px solid var(--border);
+                border-radius: var(--radius); padding: 2rem; margin-bottom: 1.5rem;
+                display: flex; align-items: center; gap: 1.5rem;">
+        <div style="width: 72px; height: 72px; border-radius: 50%;
+                    background: linear-gradient(135deg, var(--accent), var(--accent2));
+                    display: flex; align-items: center; justify-content: center;
+                    font-size: 2rem; font-weight: 900; color: #000; flex-shrink: 0;"
+             th:text="${#strings.substring(username, 0, 1).toUpperCase()}">A</div>
+        <div>
+            <h2 style="font-family: 'Playfair Display', serif; font-size: 1.5rem;"
+                th:text="${username}">Username</h2>
+            <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 4px;"
+               th:text="${#lists.size(myPosts)} + ' post(s) publié(s)'">0 posts</p>
+        </div>
+    </div>
+
+    <div class="feed-header">
+        <h1 class="page-title" style="font-size: 1.4rem;">Mes posts</h1>
+        <div style="display:flex; gap:0.6rem;">
+            <a th:href="@{/posts/add}" class="btn btn-primary btn-sm">+ Article</a>
+            <a th:href="@{/posts/add-video}" class="btn btn-outline btn-sm">🎬 Vidéo</a>
+        </div>
+    </div>
+
+    <div th:if="${#lists.isEmpty(myPosts)}" class="empty-state">
+        <h3>Vous n'avez pas encore publié</h3>
+        <p>Créez votre premier post !</p>
+        <br/>
+        <a th:href="@{/posts/add}" class="btn btn-primary">Créer un article</a>
+    </div>
+
+    <div class="posts-grid" th:unless="${#lists.isEmpty(myPosts)}">
+        <div class="post-card" th:each="post : ${myPosts}">
+
+            <div class="post-card-meta">
+                <span th:if="${post instanceof T(org.example.miniblog.dao.entities.VideoPost)}"
+                      style="background: var(--accent2); color: #fff; padding: 2px 8px;
+                             border-radius: 4px; font-size: 0.72rem; font-weight: 600;">🎬 VIDÉO</span>
+
+                <span th:unless="${post instanceof T(org.example.miniblog.dao.entities.VideoPost)}"
+                      style="background: var(--surface2); color: var(--text-muted); padding: 2px 8px;
+                             border-radius: 4px; font-size: 0.72rem;">📝 ARTICLE</span>
+
+                <span class="post-date" style="margin-left:auto;"
+                      th:text="${#temporals.format(post.createdAt, 'dd MMM yyyy HH:mm')}">date</span>
+            </div>
+
+            <a class="post-card-title"
+               th:href="@{/posts/{id}(id=${post.id})}"
+               th:text="${post.title}">Titre</a>
+
+            <p class="post-card-content" th:text="${post.content}">Contenu...</p>
+
+            <div class="post-tags" style="margin-bottom: 0.8rem;">
+                <span class="tag-badge" th:each="tag : ${post.tags}" th:text="'#' + ${tag.name}">tag</span>
+            </div>
+
+            <div style="display:flex; gap:0.6rem; padding-top: 0.8rem;
+                        border-top: 1px solid var(--border);">
+                <a th:href="@{/posts/edit/{id}(id=${post.id})}" class="btn btn-outline btn-sm">✏️ Modifier</a>
+                <a th:href="@{/posts/delete/{id}(id=${post.id})}"
+                   class="btn btn-danger btn-sm"
+                   onclick="return confirm('Supprimer ce post définitivement ?')">🗑️ Supprimer</a>
+                <a th:href="@{/posts/{id}(id=${post.id})}"
+                   class="btn btn-outline btn-sm" style="margin-left:auto;">Voir →</a>
+            </div>
+
+        </div>
+    </div>
+
+</div>
+</body>
+</html>

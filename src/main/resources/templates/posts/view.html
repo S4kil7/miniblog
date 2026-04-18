@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <meta name="color-scheme" content="light">
+    <title th:text="${post.title} + ' – MiniBlog'">Post</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}"/>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar">
+    <a class="navbar-brand" th:href="@{/posts}"> MiniBlog</a>
+    <div class="navbar-right">
+        <span class="navbar-user">Bonjour, <span th:text="${username}">User</span></span>
+        <a th:href="@{/posts/profile}" class="btn btn-outline btn-sm">👤 Mon profil</a>
+        <a th:href="@{/posts/add}" class="btn btn-primary btn-sm">+ Article</a>
+        <a th:href="@{/posts/add-video}" class="btn btn-outline btn-sm">🎬 Vidéo</a>
+        <a th:href="@{/logout}" class="btn btn-outline btn-sm">Déconnexion</a>
+    </div>
+</nav>
+
+<div class="container">
+    <a th:href="@{/posts}" class="back-link">← Retour au fil</a>
+
+    <!-- POST CONTENT -->
+    <div class="post-view">
+        <div class="post-card-meta" style="margin-bottom:1rem;">
+            <div class="post-avatar"
+                 th:text="${#strings.substring(post.author.username,0,1).toUpperCase()}">A</div>
+            <span class="post-author" th:text="${post.author.username}">Auteur</span>
+            <!-- Badge type -->
+            <span th:if="${isVideoPost}"
+                  style="background:var(--accent2);color:#fff;padding:2px 8px;
+                         border-radius:4px;font-size:0.72rem;font-weight:600;">🎬 VIDÉO</span>
+            <span class="post-date"
+                  th:text="${#temporals.format(post.createdAt,'dd MMM yyyy à HH:mm')}">date</span>
+        </div>
+
+        <!-- Tags -->
+        <div class="post-tags" style="margin-bottom:1rem;" th:unless="${#lists.isEmpty(post.tags)}">
+            <span class="tag-badge" th:each="tag : ${post.tags}" th:text="'#' + ${tag.name}">tag</span>
+        </div>
+
+        <h1 class="post-view-title" th:text="${post.title}">Titre</h1>
+
+        <!-- ── VIDÉO YOUTUBE (si VideoPost) ── -->
+        <div th:if="${isVideoPost}" style="margin: 1.5rem 0;">
+            <iframe th:src="${videoUrl}"
+                    width="100%" height="400"
+                    frameborder="0"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowfullscreen
+                    style="border-radius:8px; border:1px solid var(--border);">
+            </iframe>
+        </div>
+
+        <!-- Contenu texte -->
+        <p class="post-view-body" th:if="${post.content != null and !post.content.isBlank()}"
+           th:text="${post.content}">Contenu...</p>
+
+        <!-- Actions auteur -->
+        <div class="post-actions" th:if="${post.author.id == userId}">
+            <a th:href="@{/posts/edit/{id}(id=${post.id})}" class="btn btn-outline btn-sm">✏️ Modifier</a>
+            <a th:href="@{/posts/delete/{id}(id=${post.id})}" class="btn btn-danger btn-sm"
+               onclick="return confirm('Supprimer ce post ?')">🗑️ Supprimer</a>
+        </div>
+    </div>
+
+    <!-- RÉACTIONS -->
+    <div class="reaction-bar">
+        <h4>Réagir à ce post</h4>
+        <div class="reaction-buttons">
+            <form th:each="type : ${reactionTypes}"
+                  method="post"
+                  th:action="@{/posts/{id}/react(id=${post.id})}">
+                <input type="hidden" name="type" th:value="${type}"/>
+                <input type="hidden" name="from" value="post"/>
+                <button type="submit"
+                        class="reaction-btn"
+                        th:classappend="${myReaction != null && myReaction.type == type ? ' active' : ''}">
+                    <span th:switch="${type.name()}">
+                        <span th:case="'LIKE'">👍 Like</span>
+                        <span th:case="'LOVE'">❤️ Love</span>
+                        <span th:case="'HAHA'">😂 Haha</span>
+                        <span th:case="'WOW'">😮 Wow</span>
+                        <span th:case="'SAD'">😢 Sad</span>
+                        <span th:case="'ANGRY'">😡 Angry</span>
+                        <span th:case="*" th:text="${type}">?</span>
+                    </span>
+                </button>
+            </form>
+            <a th:if="${myReaction != null}"
+               th:href="@{/posts/{id}/react/remove(id=${post.id},from='post')}"
+               class="btn btn-outline btn-sm" style="align-self:center;">Retirer ma réaction</a>
+        </div>
+        <p class="reaction-count" th:text="${reactionCount} + ' réaction(s)'">0 réactions</p>
+    </div>
+
+    <!-- COMMENTAIRES -->
+    <div class="comments-section">
+        <div class="comments-title">
+            Commentaires (<span th:text="${#lists.size(comments)}">0</span>)
+        </div>
+
+        <div th:if="${#lists.isEmpty(comments)}"
+             style="color:var(--text-muted); font-size:0.9rem;">
+            Aucun commentaire pour l'instant. Soyez le premier !
+        </div>
+
+        <div class="comment-item" th:each="comment : ${comments}">
+            <div class="comment-meta">
+                <span class="comment-author" th:text="${comment.author.username}">Auteur</span>
+                <span class="comment-date"
+                      th:text="${#temporals.format(comment.creationDate,'dd MMM yyyy HH:mm')}">date</span>
+                <a th:if="${comment.author.id == userId}"
+                   th:href="@{/posts/{pid}/comment/delete/{cid}(pid=${post.id},cid=${comment.id})}"
+                   style="margin-left:auto;color:var(--danger);font-size:0.78rem;text-decoration:none;"
+                   onclick="return confirm('Supprimer ce commentaire ?')">✕</a>
+            </div>
+            <p class="comment-content" th:text="${comment.content}">Contenu</p>
+        </div>
+
+        <!-- Formulaire commentaire -->
+        <div class="comment-form">
+            <form method="post" th:action="@{/posts/{id}/comment(id=${post.id})}">
+                <textarea name="content" placeholder="Écrire un commentaire..." required></textarea>
+                <br/><br/>
+                <button type="submit" class="btn btn-primary btn-sm">Publier</button>
+            </form>
+        </div>
+    </div>
+
+</div>
+</body>
+</html>
